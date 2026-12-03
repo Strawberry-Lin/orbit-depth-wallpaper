@@ -1,0 +1,160 @@
+{
+  "version": "p8-phone-models-v4-subject-area-to-scene",
+  "semantic_model": "SigLIP-base-patch16-224 vision q4 (Xenova ONNX) + precomputed text embeddings",
+  "labels": {
+    "portrait": [
+      "a photograph of a person with a clearly visible human face",
+      "a portrait photograph of a man or a woman"
+    ],
+    "person": [
+      "a photograph of a full body person standing outdoors",
+      "a photograph of a person seen from behind"
+    ],
+    "anime": [
+      "an anime illustration of a character",
+      "a cartoon drawing of a person"
+    ],
+    "flower": [
+      "a close-up photograph of a flower against a blurred background",
+      "a photograph of large flowers on a branch"
+    ],
+    "vegetation": [
+      "a photograph of many overlapping tree branches and blossoms",
+      "a photograph of a dense forest canopy with leaves"
+    ],
+    "landscape": [
+      "a photograph of a mountain lake landscape",
+      "a photograph of a beach, ocean or distant mountain scenery"
+    ],
+    "architecture": [
+      "a photograph of an architectural interior with columns",
+      "a photograph of buildings, streets or a city skyline"
+    ],
+    "thin_pattern": [
+      "a photograph of snowflakes or frost patterns on glass",
+      "a photograph of delicate transparent ice crystals"
+    ],
+    "graphic": [
+      "a flat abstract geometric wallpaper",
+      "a flat graphic design, text or colorful pattern"
+    ],
+    "animal": [
+      "a photograph of an animal or bird",
+      "a close-up photograph of a pet"
+    ],
+    "other": [
+      "a photograph of an object on a background",
+      "an image with no clear foreground subject"
+    ]
+  },
+  "semantic_margin_warning": 0.015,
+  "semantic_views": "full image letterbox plus square tiles at top, center, bottom, average normalized embeddings",
+  "face_detection": {
+    "min_detection": 0.5,
+    "min_presence": 0.5,
+    "max_faces": 4,
+    "search": "full frame then three square vertical tiles; deduplicate by bbox IoU"
+  },
+  "segmentation": {
+    "score_foreground": 0.5,
+    "support": 0.02,
+    "core": 0.995,
+    "core_erode_fraction_of_long_side": 0.0127,
+    "minimum_region_fraction": 3.4e-05,
+    "core_valid_erode": true,
+    "foreground_from_composite": true
+  },
+  "routing": {
+    "reliable_photo_face": "subject_edge",
+    "portrait_person_anime_animal": "subject_edge",
+    "thin_pattern": "thin_layers",
+    "flower": "regional_depth",
+    "vegetation": "occlusion_candidate",
+    "landscape_architecture": "continuous_depth; layered if valid depth < depth_valid_min (sky) or depth jumps are dense",
+    "graphic_or_unrecognized": "graphic -> conservative; other -> layered (motion validation still falls back to conservative)",
+    "flower_vegetation": "layered if fractional_score_fraction>=layered_fractional_min, else regional_depth; regional falls back to layered when it needs depth contrast below regional_min_contrast or fails",
+    "occlusion_candidate": "layered"
+  },
+  "subject_area_min": 0.02,
+  "subject_area_max": 0.9,
+  "depth_valid_min": 0.8,
+  "occlusion_gradient_fraction": 0.035,
+  "motion_validation": {
+    "standard_poses": [
+      [
+        0,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        -1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        -1,
+        -1
+      ],
+      [
+        1,
+        -1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "pressure_multiplier": 1.5,
+    "max_standard_clear_pixels": 0,
+    "max_standard_visible_flips": 0,
+    "max_auto_crop_zoom": 1.35,
+    "fallback": "conservative full image plane; report reason explicitly",
+    "depth_contrast_candidates": [
+      1,
+      0.75,
+      0.5,
+      0.25,
+      0.125
+    ],
+    "depth_contrast_pivot": "median inverse depth per non-background layer; background and camera movement unchanged"
+  },
+  "notes": [
+    "Similarity scores are not calibrated category probabilities.",
+    "No per-image file name, content coordinate, or user-provided category controls routing.",
+    "An existing user-approved result is shown as a reference, not claimed as an automatic success.",
+    "A conservative fallback is not counted as successful 3D reconstruction.",
+    "Phase 8: thresholds set on the 17 development images; must be frozen before the holdout run.",
+    "People and anime never route to layered: depth slicing cuts through faces.",
+    "Phase 8: subject depth core keeps the same erosion margin from MoGe-invalid (sky/infinite) pixels, because depth beside them is mixed.",
+    "v2 (after holdout v1 frost failure): subject foreground colour and minimum alpha solved from the compositing equation over the inpainted background, so the rest view equals the source. Holdout reruns under v2 are no longer blind.",
+    "v3 (after holdout v2): low valid depth (sky) and the unrecognised 'other' label route to layered instead of conservative. Diagnostic: all 7 previous fallbacks passed layered validation at full depth. Changed after seeing the holdout, so a fresh holdout (v3) is required.",
+    "v4 (after holdout3): subject area outside [subject_area_min, subject_area_max] goes to the scene path (continuous depth, which itself switches to layered for sky or dense jumps) instead of conservative. Only the 3 affected holdout3 images are re-run; they are no longer blind."
+  ],
+  "evaluation_note": "v2 added after v1 on first 8 public images failed; these images are development tests for v2, not fresh holdout.",
+  "models": {
+    "semantic": "models/mobile/siglip_vision_q4.onnx",
+    "text_embeddings": "phase8/siglip-text-embeddings.npy",
+    "face": "models/face_landmarker.task",
+    "cutout_person": "models/mobile/birefnet_lite_matting_1024_wfp16.onnx",
+    "cutout_general": "models/mobile/birefnet_lite_general_1024_own_wfp16.onnx",
+    "depth_subject": "models/mobile/moge2_vits_wfp16.onnx (1800 tokens, bilinear pre-resize, LM shift solve on 64x64)",
+    "depth_layered": "models/mobile/dav2_small_wfp16.onnx (short side 770)",
+    "inpaint": "models/lama-mobile/lama_wfp16.onnx"
+  },
+  "layered_fractional_min": 0.08,
+  "regional_min_contrast": 0.5
+}

@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.gradle/
+.kotlin/
+build/
+local.properties
+weights/
+output/
+.env*
+*.jks
+*.keystore
+*.apk
+*.onnx
+*.task

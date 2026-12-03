@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "width": 360,
+  "height": 640,
+  "cols": 65,
+  "rows": 113,
+  "count": 2,
+  "split": 1,
+  "fx": 1.46,
+  "pivot": [
+    0.5,
+    0.5,
+    0.64
+  ],
+  "gain": 0.8,
+  "zoom": 1.14
+}
