@@ -1,4 +1,4 @@
-"""Generate the procedural scene and README preview. Requires no model weights."""
+"""Generate the procedural demo scene and an optional offline preview. Requires no model weights."""
 
 import json
 import math
@@ -96,7 +96,7 @@ def main():
                     fx=FX, pivot=PIVOT, gain=GAIN, zoom=ZOOM)
     (destination / "scene.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
-    docs = ROOT / "docs/media"
+    docs = ROOT / "output/preview"
     docs.mkdir(parents=True, exist_ok=True)
     frames = []
     for angle in np.arange(28) * math.tau / 28:

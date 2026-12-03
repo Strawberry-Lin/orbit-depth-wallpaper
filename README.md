@@ -1,18 +1,18 @@
 # Orbit Depth
 
-**Single-image depth authoring and sensor-driven parallax for Android.**
+Turn a photo into an Android parallax scene. Tilt the phone and the foreground shifts against the background. A branch can pass in front of the clock.
 
 [中文说明](README.zh-CN.md) · [Scene format](docs/scene-format.md) · [Model sources](docs/models.md)
 
-![Blue Hour example. A continuous flower branch crosses a fixed clock as the camera moves against distant mountains.](docs/media/blue-hour.gif)
+| Flower branches and the Eiffel Tower | Overlapping cherry blossoms |
+| --- | --- |
+| ![Flower branches shift against the tower and partly cover the clock](docs/media/flyme-tower.gif) | ![Cherry blossoms move across the glass clock on Flyme](docs/media/flyme-blossoms.gif) |
 
-*Blue Hour is a procedural scene. The animation shows a fixed clock between the background and the textured foreground. [Still frame](docs/media/blue-hour.png)*
-
-Orbit Depth turns an image into a small stack of textured depth meshes. The authoring pipeline selects a scene representation based on subject masks, face landmarks and the distribution of estimated depth. The Android player takes the resulting scene and moves an off-axis camera with the phone’s rotation sensor. It draws the back and front groups separately so a host can place a clock between them.
+Both clips are screen recordings of the Flyme lock screen on a Meizu 20. The sample app in this repo runs without root and draws its own clock. It uses the same back, clock and foreground draw order.
 
 ## Run the Android example
 
-Open `android/` in Android Studio with SDK 36 and JDK 17 or 21, then run the `app` configuration on Android 10 or later. The bundled `Blue Hour` scene needs no models. Tilt the device or drag on the display to move the camera. The clock is part of the demo app.
+Open `android/` in Android Studio with SDK 36 and JDK 17 or 21. Run `app` on Android 10 or later, then tilt the phone or drag on the screen to move the camera. The bundled `Blue Hour` scene is ready to play without model files.
 
 From a terminal with the Android SDK configured:
 
@@ -21,20 +21,20 @@ cd android
 ./gradlew assembleDebug
 ```
 
-On Windows, use `gradlew.bat assembleDebug`. To preview a scene you authored, replace the directory `android/app/src/main/assets/scene` with its output and rebuild.
+On Windows, use `gradlew.bat assembleDebug`. To see your own scene in the app, put its output in `android/app/src/main/assets/scene` and rebuild.
 
 ## Author a scene locally
 
-For Python 3.10–3.12, install the package and generate a scene from the included source plates:
+Use Python 3.10 through 3.12. The repo includes three input images you can use to build a scene without downloading models.
 
 ```sh
 python -m pip install -e .
 wp3d from-plates android/app/src/main/assets/scene/layer0.png android/app/src/main/assets/scene/layer1.png examples/blue-hour-disparity.png output/blue-hour
 ```
 
-You can supply your own clean RGB background, RGBA subject and 8-bit relative-disparity image. Use matching dimensions and light values for nearer points. The author keeps the subject’s alpha intact, smooths its depth only as needed and rejects geometry that would fold during the tested camera travel. Gradual changes in disparity across the subject let nearby branches move farther than distant ones, even within a single foreground texture.
+To use your own images, supply a clean RGB background, an RGBA foreground and an 8-bit grayscale disparity image. All three need the same dimensions. Use lighter shades for nearer points in the disparity image.
 
-Full single-photo authoring uses seven model files. If you have the compatible pack described in [Model sources](docs/models.md), install the inference extra and run:
+To start from a single photo, bring the seven compatible weights listed in [Model sources](docs/models.md). The repo does not host the converted weights.
 
 ```sh
 python -m pip install -e ".[inference]"
@@ -59,11 +59,11 @@ flowchart LR
 | Scene | Representation |
 | --- | --- |
 | Portrait or distinct subject | Separate matte and depth boundaries. An eligible face can anchor the camera. |
-| Fine foreground such as flowering branches | One RGBA texture over a continuous depth grid. Avoids seams introduced by cutting a connected matte into depth bands. |
+| Fine foreground such as flowering branches | One RGBA texture over a continuous depth grid. Nearby branches can move farther than distant flowers without cutting the matte into depth bands. |
 | Scene with overlapping objects | Several depth layers with color inpainting for regions revealed by motion. |
 | Weak or unreliable depth | Conservative travel or a single plate selected by geometry checks. |
 
-The generator runs locally and writes textures, a little-endian depth grid and camera parameters. During playback the app only projects and draws meshes. Estimated depth and color behind a foreground are ambiguous from a single photograph. The geometry checks cover sampled poses and cannot certify every image or every camera angle.
+The models run once, during generation. Playback reads the saved textures, depth grids and camera parameters, then draws the meshes. A single photo leaves depth and hidden colors open to guesswork, so the generator checks for mesh folds and exposed borders at several poses before saving a scene.
 
 See the [scene format](docs/scene-format.md) for depth coordinates and where to draw host UI. Related work includes [3D Photography using Context-aware Layered Depth Inpainting](https://github.com/vt-vl-lab/3d-photo-inpainting), [Doodle](https://github.com/patzly/doodle-android), and [Kirie](https://github.com/ZihengMiao-Colin/interactive-phone-wallpaper).
 
